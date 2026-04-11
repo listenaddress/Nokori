@@ -14,7 +14,6 @@ struct CaptureView: View {
         ZStack {
             cameraLayer
             overlayLayer
-            gradientScrim
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .bottom) {
@@ -66,20 +65,6 @@ struct CaptureView: View {
             }
         }
     }
-
-    private var gradientScrim: some View {
-        VStack {
-            LinearGradient(
-                colors: [.clear, .black.opacity(0.55)],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .frame(height: 240)
-        }
-        .ignoresSafeArea()
-        .allowsHitTesting(false)
-    }
-
     private var controlsLayer: some View {
         captureButton
             .padding(.bottom, 32)
