@@ -12,37 +12,37 @@
 			containerPortal = CDE76BF92F8A8FE000FCC6F9 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = CDE76C002F8A8FE000FCC6F9;
-			remoteInfo = Afterframe;
+			remoteInfo = Nokori;
 		};
 		CDE76C192F8A8FE200FCC6F9 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = CDE76BF92F8A8FE000FCC6F9 /* Project object */;
 			proxyType = 1;
 			remoteGlobalIDString = CDE76C002F8A8FE000FCC6F9;
-			remoteInfo = Afterframe;
+			remoteInfo = Nokori;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		CDE76C012F8A8FE000FCC6F9 /* Afterframe.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Afterframe.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		CDE76C0E2F8A8FE200FCC6F9 /* AfterframeTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AfterframeTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		CDE76C182F8A8FE200FCC6F9 /* AfterframeUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = AfterframeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		CDE76C012F8A8FE000FCC6F9 /* Nokori.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Nokori.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		CDE76C0E2F8A8FE200FCC6F9 /* NokoriTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NokoriTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		CDE76C182F8A8FE200FCC6F9 /* NokoriUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NokoriUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		CDE76C032F8A8FE000FCC6F9 /* Afterframe */ = {
+		CDE76C032F8A8FE000FCC6F9 /* Nokori */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Afterframe;
+			path = Nokori;
 			sourceTree = "<group>";
 		};
-		CDE76C112F8A8FE200FCC6F9 /* AfterframeTests */ = {
+		CDE76C112F8A8FE200FCC6F9 /* NokoriTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = AfterframeTests;
+			path = NokoriTests;
 			sourceTree = "<group>";
 		};
-		CDE76C1B2F8A8FE200FCC6F9 /* AfterframeUITests */ = {
+		CDE76C1B2F8A8FE200FCC6F9 /* NokoriUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			path = AfterframeUITests;
+			path = NokoriUITests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -75,9 +75,9 @@
 		CDE76BF82F8A8FE000FCC6F9 = {
 			isa = PBXGroup;
 			children = (
-				CDE76C032F8A8FE000FCC6F9 /* Afterframe */,
-				CDE76C112F8A8FE200FCC6F9 /* AfterframeTests */,
-				CDE76C1B2F8A8FE200FCC6F9 /* AfterframeUITests */,
+				CDE76C032F8A8FE000FCC6F9 /* Nokori */,
+				CDE76C112F8A8FE200FCC6F9 /* NokoriTests */,
+				CDE76C1B2F8A8FE200FCC6F9 /* NokoriUITests */,
 				CDE76C022F8A8FE000FCC6F9 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -85,9 +85,9 @@
 		CDE76C022F8A8FE000FCC6F9 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				CDE76C012F8A8FE000FCC6F9 /* Afterframe.app */,
-				CDE76C0E2F8A8FE200FCC6F9 /* AfterframeTests.xctest */,
-				CDE76C182F8A8FE200FCC6F9 /* AfterframeUITests.xctest */,
+				CDE76C012F8A8FE000FCC6F9 /* Nokori.app */,
+				CDE76C0E2F8A8FE200FCC6F9 /* NokoriTests.xctest */,
+				CDE76C182F8A8FE200FCC6F9 /* NokoriUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -95,9 +95,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		CDE76C002F8A8FE000FCC6F9 /* Afterframe */ = {
+		CDE76C002F8A8FE000FCC6F9 /* Nokori */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = CDE76C222F8A8FE200FCC6F9 /* Build configuration list for PBXNativeTarget "Afterframe" */;
+			buildConfigurationList = CDE76C222F8A8FE200FCC6F9 /* Build configuration list for PBXNativeTarget "Nokori" */;
 			buildPhases = (
 				CDE76BFD2F8A8FE000FCC6F9 /* Sources */,
 				CDE76BFE2F8A8FE000FCC6F9 /* Frameworks */,
@@ -108,18 +108,18 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
-				CDE76C032F8A8FE000FCC6F9 /* Afterframe */,
+				CDE76C032F8A8FE000FCC6F9 /* Nokori */,
 			);
-			name = Afterframe;
+			name = Nokori;
 			packageProductDependencies = (
 			);
-			productName = Afterframe;
-			productReference = CDE76C012F8A8FE000FCC6F9 /* Afterframe.app */;
+			productName = Nokori;
+			productReference = CDE76C012F8A8FE000FCC6F9 /* Nokori.app */;
 			productType = "com.apple.product-type.application";
 		};
-		CDE76C0D2F8A8FE200FCC6F9 /* AfterframeTests */ = {
+		CDE76C0D2F8A8FE200FCC6F9 /* NokoriTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = CDE76C252F8A8FE200FCC6F9 /* Build configuration list for PBXNativeTarget "AfterframeTests" */;
+			buildConfigurationList = CDE76C252F8A8FE200FCC6F9 /* Build configuration list for PBXNativeTarget "NokoriTests" */;
 			buildPhases = (
 				CDE76C0A2F8A8FE200FCC6F9 /* Sources */,
 				CDE76C0B2F8A8FE200FCC6F9 /* Frameworks */,
@@ -131,18 +131,18 @@
 				CDE76C102F8A8FE200FCC6F9 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				CDE76C112F8A8FE200FCC6F9 /* AfterframeTests */,
+				CDE76C112F8A8FE200FCC6F9 /* NokoriTests */,
 			);
-			name = AfterframeTests;
+			name = NokoriTests;
 			packageProductDependencies = (
 			);
-			productName = AfterframeTests;
-			productReference = CDE76C0E2F8A8FE200FCC6F9 /* AfterframeTests.xctest */;
+			productName = NokoriTests;
+			productReference = CDE76C0E2F8A8FE200FCC6F9 /* NokoriTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
-		CDE76C172F8A8FE200FCC6F9 /* AfterframeUITests */ = {
+		CDE76C172F8A8FE200FCC6F9 /* NokoriUITests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = CDE76C282F8A8FE200FCC6F9 /* Build configuration list for PBXNativeTarget "AfterframeUITests" */;
+			buildConfigurationList = CDE76C282F8A8FE200FCC6F9 /* Build configuration list for PBXNativeTarget "NokoriUITests" */;
 			buildPhases = (
 				CDE76C142F8A8FE200FCC6F9 /* Sources */,
 				CDE76C152F8A8FE200FCC6F9 /* Frameworks */,
@@ -154,13 +154,13 @@
 				CDE76C1A2F8A8FE200FCC6F9 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
-				CDE76C1B2F8A8FE200FCC6F9 /* AfterframeUITests */,
+				CDE76C1B2F8A8FE200FCC6F9 /* NokoriUITests */,
 			);
-			name = AfterframeUITests;
+			name = NokoriUITests;
 			packageProductDependencies = (
 			);
-			productName = AfterframeUITests;
-			productReference = CDE76C182F8A8FE200FCC6F9 /* AfterframeUITests.xctest */;
+			productName = NokoriUITests;
+			productReference = CDE76C182F8A8FE200FCC6F9 /* NokoriUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 /* End PBXNativeTarget section */
@@ -186,7 +186,7 @@
 					};
 				};
 			};
-			buildConfigurationList = CDE76BFC2F8A8FE000FCC6F9 /* Build configuration list for PBXProject "Afterframe" */;
+			buildConfigurationList = CDE76BFC2F8A8FE000FCC6F9 /* Build configuration list for PBXProject "Nokori" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -200,9 +200,9 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				CDE76C002F8A8FE000FCC6F9 /* Afterframe */,
-				CDE76C0D2F8A8FE200FCC6F9 /* AfterframeTests */,
-				CDE76C172F8A8FE200FCC6F9 /* AfterframeUITests */,
+				CDE76C002F8A8FE000FCC6F9 /* Nokori */,
+				CDE76C0D2F8A8FE200FCC6F9 /* NokoriTests */,
+				CDE76C172F8A8FE200FCC6F9 /* NokoriUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -258,12 +258,12 @@
 /* Begin PBXTargetDependency section */
 		CDE76C102F8A8FE200FCC6F9 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = CDE76C002F8A8FE000FCC6F9 /* Afterframe */;
+			target = CDE76C002F8A8FE000FCC6F9 /* Nokori */;
 			targetProxy = CDE76C0F2F8A8FE200FCC6F9 /* PBXContainerItemProxy */;
 		};
 		CDE76C1A2F8A8FE200FCC6F9 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			target = CDE76C002F8A8FE000FCC6F9 /* Afterframe */;
+			target = CDE76C002F8A8FE000FCC6F9 /* Nokori */;
 			targetProxy = CDE76C192F8A8FE200FCC6F9 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
@@ -398,8 +398,8 @@
 				DEVELOPMENT_TEAM = 99GAL9A5FG;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Afterframe uses the camera so you can line up and capture photos.";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Afterframe lets you import images to use as overlay frames.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Nokori uses the camera so you can line up and capture photos.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Nokori uses your photo library so you can import frames and create reels.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -410,7 +410,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = website.thomasobrien.Afterframe;
+				PRODUCT_BUNDLE_IDENTIFIER = website.thomasobrien.Nokori;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -432,8 +432,8 @@
 				DEVELOPMENT_TEAM = 99GAL9A5FG;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_NSCameraUsageDescription = "Afterframe uses the camera so you can line up and capture photos.";
-				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Afterframe lets you import images to use as overlay frames.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Nokori uses the camera so you can line up and capture photos.";
+				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Nokori uses your photo library so you can import frames and create reels.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -444,7 +444,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = website.thomasobrien.Afterframe;
+				PRODUCT_BUNDLE_IDENTIFIER = website.thomasobrien.Nokori;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -465,7 +465,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.4;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = team.AfterframeTests;
+				PRODUCT_BUNDLE_IDENTIFIER = team.NokoriTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -473,7 +473,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Afterframe.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Afterframe";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Nokori.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Nokori";
 			};
 			name = Debug;
 		};
@@ -486,7 +486,7 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 26.4;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = team.AfterframeTests;
+				PRODUCT_BUNDLE_IDENTIFIER = team.NokoriTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -494,7 +494,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Afterframe.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Afterframe";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Nokori.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Nokori";
 			};
 			name = Release;
 		};
@@ -505,7 +505,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = team.AfterframeUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = team.NokoriUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -513,7 +513,7 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = Afterframe;
+				TEST_TARGET_NAME = Nokori;
 			};
 			name = Debug;
 		};
@@ -524,7 +524,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = team.AfterframeUITests;
+				PRODUCT_BUNDLE_IDENTIFIER = team.NokoriUITests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				STRING_CATALOG_GENERATE_SYMBOLS = NO;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -532,14 +532,14 @@
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = Afterframe;
+				TEST_TARGET_NAME = Nokori;
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		CDE76BFC2F8A8FE000FCC6F9 /* Build configuration list for PBXProject "Afterframe" */ = {
+		CDE76BFC2F8A8FE000FCC6F9 /* Build configuration list for PBXProject "Nokori" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				CDE76C202F8A8FE200FCC6F9 /* Debug */,
@@ -548,7 +548,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		CDE76C222F8A8FE200FCC6F9 /* Build configuration list for PBXNativeTarget "Afterframe" */ = {
+		CDE76C222F8A8FE200FCC6F9 /* Build configuration list for PBXNativeTarget "Nokori" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				CDE76C232F8A8FE200FCC6F9 /* Debug */,
@@ -557,7 +557,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		CDE76C252F8A8FE200FCC6F9 /* Build configuration list for PBXNativeTarget "AfterframeTests" */ = {
+		CDE76C252F8A8FE200FCC6F9 /* Build configuration list for PBXNativeTarget "NokoriTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				CDE76C262F8A8FE200FCC6F9 /* Debug */,
@@ -566,7 +566,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		CDE76C282F8A8FE200FCC6F9 /* Build configuration list for PBXNativeTarget "AfterframeUITests" */ = {
+		CDE76C282F8A8FE200FCC6F9 /* Build configuration list for PBXNativeTarget "NokoriUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				CDE76C292F8A8FE200FCC6F9 /* Debug */,

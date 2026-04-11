@@ -1,13 +1,13 @@
 //
-//  AfterframeUITestsLaunchTests.swift
-//  AfterframeUITests
+//  NokoriUITestsLaunchTests.swift
+//  NokoriUITests
 //
 //  Created by Thomas O'Brien on 4/11/26.
 //
 
 import XCTest
 
-final class AfterframeUITestsLaunchTests: XCTestCase {
+final class NokoriUITestsLaunchTests: XCTestCase {
 
     override class var runsForEachTargetApplicationUIConfiguration: Bool {
         true

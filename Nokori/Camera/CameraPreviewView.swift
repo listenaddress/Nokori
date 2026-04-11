@@ -1,6 +1,6 @@
 //
 //  CameraPreviewView.swift
-//  Afterframe
+//  Nokori
 //
 
 import AVFoundation

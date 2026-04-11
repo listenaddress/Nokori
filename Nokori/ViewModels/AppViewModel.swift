@@ -1,6 +1,6 @@
 //
 //  AppViewModel.swift
-//  Afterframe
+//  Nokori
 //
 
 import Foundation

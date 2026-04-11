@@ -1,6 +1,6 @@
 //
 //  PhotoLibraryStore.swift
-//  Afterframe
+//  Nokori
 //
 
 import Foundation
@@ -11,8 +11,8 @@ import Combine
 final class PhotoLibraryStore: ObservableObject {
     @Published private(set) var photos: [AppPhoto] = []
 
-    private let metadataKey = "afterframe.photo.metadata.v1"
-    private let folderName = "AfterframePhotos"
+    private let metadataKey = "nokori.photo.metadata.v1"
+    private let folderName = "NokoriPhotos"
     private let userDefaults: UserDefaults
     private let fileManager: FileManager
 

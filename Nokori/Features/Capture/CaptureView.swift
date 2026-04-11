@@ -1,6 +1,6 @@
 //
 //  CaptureView.swift
-//  Afterframe
+//  Nokori
 //
 
 import SwiftUI
@@ -66,9 +66,13 @@ struct CaptureView: View {
         }
     }
     private var controlsLayer: some View {
-        captureButton
-            .padding(.bottom, 32)
-            .frame(maxWidth: .infinity)
+        HStack {
+            Spacer(minLength: 0)
+            captureButton
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.bottom, 32)
     }
 
     private var captureButton: some View {

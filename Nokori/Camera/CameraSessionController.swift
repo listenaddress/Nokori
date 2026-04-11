@@ -1,6 +1,6 @@
 //
 //  CameraSessionController.swift
-//  Afterframe
+//  Nokori
 //
 
 import AVFoundation
@@ -15,7 +15,7 @@ final class CameraSessionController: NSObject, ObservableObject {
 
     let session = AVCaptureSession()
     private let photoOutput = AVCapturePhotoOutput()
-    private let sessionQueue = DispatchQueue(label: "afterframe.camera.session")
+    private let sessionQueue = DispatchQueue(label: "nokori.camera.session")
     private var isConfigured = false
     private var captureDelegates: [Int64: PhotoCaptureDelegate] = [:]
 

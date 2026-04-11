@@ -1,6 +1,6 @@
 //
 //  AppPhoto.swift
-//  Afterframe
+//  Nokori
 //
 
 import Foundation

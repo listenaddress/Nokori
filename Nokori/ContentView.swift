@@ -1,6 +1,6 @@
 //
 //  ContentView.swift
-//  Afterframe
+//  Nokori
 //
 //  Created by Thomas O'Brien on 4/11/26.
 //

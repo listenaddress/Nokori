@@ -1,13 +1,13 @@
 //
-//  AfterframeUITests.swift
-//  AfterframeUITests
+//  NokoriUITests.swift
+//  NokoriUITests
 //
 //  Created by Thomas O'Brien on 4/11/26.
 //
 
 import XCTest
 
-final class AfterframeUITests: XCTestCase {
+final class NokoriUITests: XCTestCase {
 
     override func setUpWithError() throws {
         // Put setup code here. This method is called before the invocation of each test method in the class.
