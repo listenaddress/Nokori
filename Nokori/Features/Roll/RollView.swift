@@ -53,7 +53,7 @@ struct RollView: View {
                 await importPhoto(from: newValue)
             }
         }
-        .sheet(item: $reelDraft) { draft in
+        .fullScreenCover(item: $reelDraft) { draft in
             ReelTimelapseEditorView(frames: draft.frames) {
                 reelDraft = nil
             }
@@ -273,10 +273,11 @@ struct RollView: View {
             .sorted { $0.createdAt < $1.createdAt }
 
         let frames = selectedPhotos.compactMap { photo -> ReelSelectedFrame? in
-            guard let image = viewModel.image(for: photo) else {
+            let fileURL = viewModel.fileURL(for: photo)
+            guard FileManager.default.fileExists(atPath: fileURL.path) else {
                 return nil
             }
-            return ReelSelectedFrame(id: photo.id.uuidString, image: image)
+            return ReelSelectedFrame(id: photo.id.uuidString, photoURL: fileURL)
         }
 
         guard !frames.isEmpty else {

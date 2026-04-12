@@ -6,11 +6,12 @@
 import AVFoundation
 import CoreVideo
 import Foundation
+import ImageIO
 import UIKit
 
 struct ReelSelectedFrame {
     let id: String
-    let image: UIImage
+    let photoURL: URL
 }
 
 struct ReelFrameOrderItem: Equatable {
@@ -70,41 +71,87 @@ extension TimelapseVideoExporterError: LocalizedError {
 
 struct TimelapseVideoExporter {
     private let framesPerSecond: Int32 = 1
-    private let maxDimension: CGFloat = 1080
 
     func exportVideo(
         frames: [ReelSelectedFrame],
-        frameDuration: TimeInterval = 1.0
+        frameDuration: TimeInterval = 1.0,
+        targetAspectRatio: CGFloat? = nil,
+        targetLongEdge: CGFloat? = nil
     ) async throws -> URL {
         guard !frames.isEmpty else {
             throw TimelapseVideoExporterError.noFrames
         }
 
         return try await Task.detached(priority: .userInitiated) {
-            try await exportVideoAsync(frames: frames, frameDuration: frameDuration)
+            try await exportVideoAsync(
+                frames: frames,
+                frameDuration: frameDuration,
+                targetAspectRatio: targetAspectRatio,
+                targetLongEdge: targetLongEdge
+            )
         }.value
     }
 
     private func exportVideoAsync(
         frames: [ReelSelectedFrame],
-        frameDuration: TimeInterval
+        frameDuration: TimeInterval,
+        targetAspectRatio: CGFloat?,
+        targetLongEdge: CGFloat?
     ) async throws -> URL {
-        let uiImages = frames.map(\.image)
-        guard let firstImage = uiImages.first else {
+        guard let firstFrame = frames.first else {
             throw TimelapseVideoExporterError.noFrames
         }
+        let firstImageSize = normalizedImageSize(at: firstFrame.photoURL) ?? CGSize(width: 1080, height: 1920)
 
-        let renderSize = normalizedRenderSize(for: firstImage.size)
+        // Avoid attempting full-resolution exports first, which can spike memory
+        // when users select many high-resolution frames.
+        let strategyDimensions: [CGFloat?] = [2160, 1440, 1080]
+        var lastError: Error = TimelapseVideoExporterError.couldNotCreateWriter
+
+        for maxDimension in strategyDimensions {
+            do {
+                let renderSize = normalizedRenderSize(
+                    for: firstImageSize,
+                    maxDimension: maxDimension,
+                    targetAspectRatio: targetAspectRatio,
+                    targetLongEdge: targetLongEdge
+                )
+                return try await exportVideo(
+                    frames: frames,
+                    frameDuration: frameDuration,
+                    renderSize: renderSize
+                )
+            } catch {
+                lastError = error
+            }
+        }
+
+        throw lastError
+    }
+
+    private func exportVideo(
+        frames: [ReelSelectedFrame],
+        frameDuration: TimeInterval,
+        renderSize: CGSize
+    ) async throws -> URL {
         let outputURL = makeOutputURL()
-
         let writer = try AVAssetWriter(outputURL: outputURL, fileType: .mp4)
-        let compressionProps: [String: Any] = [AVVideoAverageBitRateKey: 2_000_000]
+
+        let compressionProps: [String: Any] = [
+            AVVideoAverageBitRateKey: targetBitrate(for: renderSize),
+            AVVideoExpectedSourceFrameRateKey: framesPerSecond,
+            AVVideoProfileLevelKey: AVVideoProfileLevelH264HighAutoLevel
+        ]
         let outputSettings: [String: Any] = [
             AVVideoCodecKey: AVVideoCodecType.h264,
             AVVideoWidthKey: Int(renderSize.width),
             AVVideoHeightKey: Int(renderSize.height),
             AVVideoCompressionPropertiesKey: compressionProps
         ]
+        guard writer.canApply(outputSettings: outputSettings, forMediaType: .video) else {
+            throw TimelapseVideoExporterError.couldNotCreateWriter
+        }
+
         let writerInput = AVAssetWriterInput(mediaType: .video, outputSettings: outputSettings)
         writerInput.expectsMediaDataInRealTime = false
 
@@ -113,7 +160,8 @@ struct TimelapseVideoExporter {
             kCVPixelBufferWidthKey as String: Int(renderSize.width),
             kCVPixelBufferHeightKey as String: Int(renderSize.height),
             kCVPixelBufferCGImageCompatibilityKey as String: true,
-            kCVPixelBufferCGBitmapContextCompatibilityKey as String: true
+            kCVPixelBufferCGBitmapContextCompatibilityKey as String: true,
+            kCVPixelBufferPoolMinimumBufferCountKey as String: 2
         ]
         let adaptor = AVAssetWriterInputPixelBufferAdaptor(
             assetWriterInput: writerInput,
@@ -121,12 +169,12 @@ struct TimelapseVideoExporter {
         )
 
         guard writer.canAdd(writerInput) else {
-            throw TimelapseVideoExporterError.couldNotCreateWriter
+            throw writer.error ?? TimelapseVideoExporterError.couldNotCreateWriter
         }
         writer.add(writerInput)
 
         guard writer.startWriting() else {
-            throw TimelapseVideoExporterError.couldNotCreateWriter
+            throw writer.error ?? TimelapseVideoExporterError.couldNotCreateWriter
         }
         writer.startSession(atSourceTime: .zero)
         guard let pixelBufferPool = adaptor.pixelBufferPool else {
@@ -141,17 +189,27 @@ struct TimelapseVideoExporter {
         var didAppendAnyFrame = false
         let frameDurationTime = CMTime(value: 1, timescale: framesPerSecond)
 
-        for image in uiImages {
+        let thumbnailMaxPixelSize = Int(max(renderSize.width, renderSize.height))
+        for frame in frames {
+            guard let normalizedImage = loadCGImage(
+                at: frame.photoURL,
+                maxPixelSize: thumbnailMaxPixelSize
+            ) else {
+                throw TimelapseVideoExporterError.couldNotCreatePixelBuffer
+            }
             for _ in 0..<repeatedFrameCount {
                 while !writerInput.isReadyForMoreMediaData {
                     Thread.sleep(forTimeInterval: 0.002)
                 }
 
-                guard let buffer = makePixelBuffer(
-                    pool: pixelBufferPool,
-                    renderSize: renderSize,
-                    image: image
-                ) else {
+                let buffer = autoreleasepool { () -> CVPixelBuffer? in
+                    makePixelBuffer(
+                        pool: pixelBufferPool,
+                        renderSize: renderSize,
+                        image: normalizedImage
+                    )
+                }
+                guard let buffer else {
                     throw TimelapseVideoExporterError.couldNotCreatePixelBuffer
                 }
 
@@ -190,17 +248,71 @@ struct TimelapseVideoExporter {
         }
     }
 
-    private func normalizedRenderSize(for sourceSize: CGSize) -> CGSize {
-        let width = max(sourceSize.width, 1)
-        let height = max(sourceSize.height, 1)
-        let scale = min(1, maxDimension / max(width, height))
+    private func normalizedRenderSize(
+        for sourceSize: CGSize,
+        maxDimension: CGFloat?,
+        targetAspectRatio: CGFloat?,
+        targetLongEdge: CGFloat?
+    ) -> CGSize {
+        let workingLongEdge = targetLongEdge ?? maxDimension
+        let scaledSize = scaledSizeIfNeeded(sourceSize, maxDimension: workingLongEdge)
+        let aspectRatio = resolvedAspectRatio(for: scaledSize, targetAspectRatio: targetAspectRatio)
 
-        let rawWidth = max(2, Int((width * scale).rounded()))
-        let rawHeight = max(2, Int((height * scale).rounded()))
+        let resolvedSize: CGSize
+        if let workingLongEdge, workingLongEdge > 0, targetAspectRatio != nil {
+            resolvedSize = fixedSize(for: aspectRatio, longEdge: workingLongEdge)
+        } else {
+            resolvedSize = fittedSize(for: scaledSize, aspectRatio: aspectRatio)
+        }
 
-        let alignedWidth = max(16, rawWidth - (rawWidth % 16))
-        let alignedHeight = max(16, rawHeight - (rawHeight % 16))
+        let fallbackWidth = max(2, Int(resolvedSize.width.rounded()))
+        let fallbackHeight = max(2, Int(resolvedSize.height.rounded()))
+        let alignedWidth = fallbackWidth + (fallbackWidth % 2)
+        let alignedHeight = fallbackHeight + (fallbackHeight % 2)
         return CGSize(width: alignedWidth, height: alignedHeight)
+    }
+
+    private func fixedSize(for aspectRatio: CGFloat, longEdge: CGFloat) -> CGSize {
+        guard aspectRatio > 0, longEdge > 0 else { return CGSize(width: 1080, height: 1920) }
+        if aspectRatio < 1 {
+            return CGSize(width: longEdge * aspectRatio, height: longEdge)
+        }
+        return CGSize(width: longEdge, height: longEdge / aspectRatio)
+    }
+
+    private func resolvedAspectRatio(for size: CGSize, targetAspectRatio: CGFloat?) -> CGFloat {
+        if let targetAspectRatio, targetAspectRatio > 0 {
+            return targetAspectRatio
+        }
+        guard size.height > 0 else { return 9.0 / 16.0 }
+        return size.width / size.height
+    }
+
+    private func fittedSize(for size: CGSize, aspectRatio: CGFloat) -> CGSize {
+        guard size.width > 0, size.height > 0, aspectRatio > 0 else { return size }
+        if aspectRatio >= 1 {
+            let width = size.width
+            return CGSize(width: width, height: width / aspectRatio)
+        }
+
+        let height = size.height
+        return CGSize(width: height * aspectRatio, height: height)
+    }
+
+    private func scaledSizeIfNeeded(_ size: CGSize, maxDimension: CGFloat?) -> CGSize {
+        guard let maxDimension else { return size }
+        let largestDimension = max(size.width, size.height)
+        guard largestDimension > maxDimension, largestDimension > 0 else { return size }
+        let scale = maxDimension / largestDimension
+        return CGSize(width: size.width * scale, height: size.height * scale)
+    }
+
+    private func targetBitrate(for renderSize: CGSize) -> Int {
+        let pixelsPerFrame = renderSize.width * renderSize.height
+        // High bitrate to preserve still-image detail frame-to-frame.
+        let bitsPerPixel: CGFloat = 4.5
+        let bitrate = Int((pixelsPerFrame * CGFloat(framesPerSecond) * bitsPerPixel).rounded())
+        return max(10_000_000, bitrate)
     }
 
     private func makeOutputURL() -> URL {
@@ -212,7 +324,7 @@ struct TimelapseVideoExporter {
     private func makePixelBuffer(
         pool: CVPixelBufferPool,
         renderSize: CGSize,
-        image: UIImage
+        image: CGImage
     ) -> CVPixelBuffer? {
         var pixelBuffer: CVPixelBuffer?
         let status = CVPixelBufferPoolCreatePixelBuffer(nil, pool, &pixelBuffer)
@@ -233,33 +345,42 @@ struct TimelapseVideoExporter {
             return nil
         }
 
-        context.setFillColor(UIColor.black.cgColor)
-        context.fill(CGRect(origin: .zero, size: renderSize))
-
-        let sourceSize = image.size.width > 0 && image.size.height > 0 ? image.size : renderSize
-        let drawRect = AVMakeRect(aspectRatio: sourceSize, insideRect: CGRect(origin: .zero, size: renderSize))
-        guard let normalizedCGImage = normalizedCGImage(from: image) else {
-            return nil
-        }
-
-        context.draw(normalizedCGImage, in: drawRect)
+        let sourceSize = CGSize(width: max(1, image.width), height: max(1, image.height))
+        let drawRect = aspectFillRect(for: sourceSize, in: CGRect(origin: .zero, size: renderSize))
+        context.draw(image, in: drawRect)
 
         return pixelBuffer
     }
 
-    private func normalizedCGImage(from image: UIImage) -> CGImage? {
-        if image.imageOrientation == .up, let cgImage = image.cgImage {
-            return cgImage
+    private func normalizedImageSize(at url: URL) -> CGSize? {
+        guard let normalizedImage = loadCGImage(at: url, maxPixelSize: 4096) else {
+            return nil
         }
+        return CGSize(width: normalizedImage.width, height: normalizedImage.height)
+    }
 
-        let size = CGSize(
-            width: max(1, image.size.width),
-            height: max(1, image.size.height)
+    private func loadCGImage(at url: URL, maxPixelSize: Int) -> CGImage? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCache: false,
+            kCGImageSourceShouldCacheImmediately: false,
+            kCGImageSourceThumbnailMaxPixelSize: max(2, maxPixelSize)
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+    }
+
+    private func aspectFillRect(for sourceSize: CGSize, in bounds: CGRect) -> CGRect {
+        guard sourceSize.width > 0, sourceSize.height > 0 else { return bounds }
+        let widthScale = bounds.width / sourceSize.width
+        let heightScale = bounds.height / sourceSize.height
+        let scale = max(widthScale, heightScale)
+        let scaledSize = CGSize(width: sourceSize.width * scale, height: sourceSize.height * scale)
+        let origin = CGPoint(
+            x: bounds.midX - (scaledSize.width / 2),
+            y: bounds.midY - (scaledSize.height / 2)
         )
-        let renderer = UIGraphicsImageRenderer(size: size)
-        let normalized = renderer.image { _ in
-            image.draw(in: CGRect(origin: .zero, size: size))
-        }
-        return normalized.cgImage
+        return CGRect(origin: origin, size: scaledSize)
     }
 }

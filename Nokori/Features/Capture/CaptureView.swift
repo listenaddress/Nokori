@@ -6,20 +6,40 @@
 import SwiftUI
 
 struct CaptureView: View {
+    private static let previewAspectRatio: CGFloat = MediaLayoutSpec.standardPortraitAspectRatio
+    private static let stageHorizontalPadding: CGFloat = 0
+    private static let controlsAreaHeight: CGFloat = 60
+    private static let controlsBottomPadding: CGFloat = 4
+    private static let captureButtonOuterSize: CGFloat = 67.2
+    private static let captureButtonInnerSize: CGFloat = 54.4
+
+    private struct CaptureLayout {
+        let stageSize: CGSize
+        let controlsBottomPadding: CGFloat
+    }
+
     @ObservedObject var viewModel: AppViewModel
     @State private var showOverlayPicker = false
     @State private var isCapturing = false
 
     var body: some View {
-        ZStack {
-            cameraLayer
-            overlayLayer
+        GeometryReader { proxy in
+            let layout = makeLayout(for: proxy.size, safeAreaInsets: proxy.safeAreaInsets)
+
+            ZStack {
+                Color.black
+                    .ignoresSafeArea()
+
+                captureStage(layout: layout)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+
+                VStack {
+                    Spacer(minLength: 0)
+                    controlsLayer(bottomPadding: layout.controlsBottomPadding)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .overlay(alignment: .bottom) {
-            controlsLayer
-        }
-        .ignoresSafeArea()
         .sheet(isPresented: $showOverlayPicker) {
             OverlayPickerView(viewModel: viewModel)
                 .presentationDetents([.medium, .large])
@@ -30,6 +50,19 @@ struct CaptureView: View {
         }
         .onDisappear {
             viewModel.cameraController.stopSession()
+        }
+    }
+
+    private func captureStage(layout: CaptureLayout) -> some View {
+        ZStack {
+            cameraLayer
+            overlayLayer
+        }
+        .frame(width: layout.stageSize.width, height: layout.stageSize.height)
+        .clipShape(RoundedRectangle(cornerRadius: MediaLayoutSpec.stageCornerRadius, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: MediaLayoutSpec.stageCornerRadius, style: .continuous)
+                .stroke(.white.opacity(0.12), lineWidth: 1)
         }
     }
 
@@ -59,20 +92,18 @@ struct CaptureView: View {
                 Image(uiImage: overlayImage)
                     .resizable()
                     .scaledToFill()
-                    .ignoresSafeArea()
                     .opacity(0.4)
                     .allowsHitTesting(false)
             }
         }
     }
-    private var controlsLayer: some View {
-        HStack {
-            Spacer(minLength: 0)
+
+    private func controlsLayer(bottomPadding: CGFloat) -> some View {
+        ZStack {
             captureButton
-            Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity)
-        .padding(.bottom, 32)
+        .padding(.bottom, bottomPadding)
     }
 
     private var captureButton: some View {
@@ -92,13 +123,37 @@ struct CaptureView: View {
             ZStack {
                 Circle()
                     .stroke(.white, lineWidth: 4)
-                    .frame(width: 78, height: 78)
+                    .frame(
+                        width: Self.captureButtonOuterSize,
+                        height: Self.captureButtonOuterSize
+                    )
                 Circle()
                     .fill(isCapturing ? Color.white.opacity(0.5) : .white)
-                    .frame(width: 62, height: 62)
+                    .frame(
+                        width: Self.captureButtonInnerSize,
+                        height: Self.captureButtonInnerSize
+                    )
             }
             .shadow(color: .black.opacity(0.35), radius: 8, y: 6)
         }
         .buttonStyle(.plain)
+    }
+
+    private func makeLayout(for containerSize: CGSize, safeAreaInsets: EdgeInsets) -> CaptureLayout {
+        let maxWidth = max(containerSize.width - (Self.stageHorizontalPadding * 2), 1)
+        let maxHeight = max(containerSize.height - Self.controlsAreaHeight, 1)
+        let heightFromWidth = maxWidth / Self.previewAspectRatio
+
+        let stageSize: CGSize
+        if heightFromWidth <= maxHeight {
+            stageSize = CGSize(width: maxWidth, height: heightFromWidth)
+        } else {
+            stageSize = CGSize(width: maxHeight * Self.previewAspectRatio, height: maxHeight)
+        }
+
+        return CaptureLayout(
+            stageSize: stageSize,
+            controlsBottomPadding: safeAreaInsets.bottom + Self.controlsBottomPadding
+        )
     }
 }

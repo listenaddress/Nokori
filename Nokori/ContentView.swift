@@ -10,7 +10,8 @@ import SwiftUI
 struct ContentView: View {
     @StateObject private var viewModel = AppViewModel()
     @State private var toastText: String?
-    private let topInsetSpacing: CGFloat = 12
+    private let rollTopInsetSpacing: CGFloat = 12
+    private let captureTopInsetSpacing: CGFloat = 4
 
     var body: some View {
         ZStack {
@@ -23,8 +24,16 @@ struct ContentView: View {
                 }
             }
             .safeAreaInset(edge: .top) {
-                topTabs
-                    .padding(.top, topInsetSpacing)
+                if viewModel.selectedTab == .roll {
+                    topTabs
+                        .padding(.top, rollTopInsetSpacing)
+                } else if viewModel.selectedTab == .capture {
+                    topTabs
+                        .padding(.top, captureTopInsetSpacing)
+                } else {
+                    Color.clear
+                        .frame(height: 0)
+                }
             }
 
             if let toastText {

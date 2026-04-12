@@ -35,6 +35,10 @@ final class PhotoLibraryStore: ObservableObject {
         return UIImage(data: data)
     }
 
+    func fileURL(for photo: AppPhoto) -> URL {
+        photosDirectoryURL.appendingPathComponent(photo.filename)
+    }
+
     @discardableResult
     func saveImageData(_ data: Data, sourceType: AppPhoto.SourceType) throws -> AppPhoto {
         try ensurePhotoDirectoryExists()

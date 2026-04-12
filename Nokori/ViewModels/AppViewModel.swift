@@ -50,6 +50,10 @@ final class AppViewModel: ObservableObject {
         store.image(for: photo)
     }
 
+    func fileURL(for photo: AppPhoto) -> URL {
+        store.fileURL(for: photo)
+    }
+
     func setOverlay(photoID: UUID?) {
         selectedOverlayPhotoID = photoID
     }
