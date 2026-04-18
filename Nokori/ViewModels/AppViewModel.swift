@@ -3,10 +3,10 @@
 //  Nokori
 //
 
+import Combine
 import Foundation
 import SwiftUI
 import UIKit
-import Combine
 
 @MainActor
 final class AppViewModel: ObservableObject {
@@ -50,6 +50,10 @@ final class AppViewModel: ObservableObject {
         store.image(for: photo)
     }
 
+    func image(for photo: AppPhoto, maxPixelSize: CGFloat) -> UIImage? {
+        store.image(for: photo, maxPixelSize: maxPixelSize)
+    }
+
     func fileURL(for photo: AppPhoto) -> URL {
         store.fileURL(for: photo)
     }
@@ -67,12 +71,7 @@ final class AppViewModel: ObservableObject {
         }
     }
 
-    func saveImportedUIImage(_ image: UIImage) {
-        guard let data = image.jpegData(compressionQuality: 0.9) else {
-            toastMessage = "Could not prepare imported image."
-            return
-        }
-
+    func saveImportedPhotoData(_ data: Data) {
         do {
             _ = try store.saveImageData(data, sourceType: .imported)
         } catch {

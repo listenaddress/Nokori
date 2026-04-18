@@ -3,9 +3,11 @@
 //  Nokori
 //
 
-import Foundation
-import UIKit
 import Combine
+import Foundation
+import ImageIO
+import UIKit
+import UniformTypeIdentifiers
 
 @MainActor
 final class PhotoLibraryStore: ObservableObject {
@@ -15,6 +17,7 @@ final class PhotoLibraryStore: ObservableObject {
     private let folderName = "NokoriPhotos"
     private let userDefaults: UserDefaults
     private let fileManager: FileManager
+    private let displayImageCache = NSCache<NSString, UIImage>()
 
     init(
         userDefaults: UserDefaults = .standard,
@@ -22,6 +25,8 @@ final class PhotoLibraryStore: ObservableObject {
     ) {
         self.userDefaults = userDefaults
         self.fileManager = fileManager
+        self.displayImageCache.countLimit = 48
+        self.displayImageCache.totalCostLimit = 64 * 1_024 * 1_024
         loadMetadata()
     }
 
@@ -30,9 +35,25 @@ final class PhotoLibraryStore: ObservableObject {
     }
 
     func image(for photo: AppPhoto) -> UIImage? {
+        image(for: photo, maxPixelSize: 2_048)
+    }
+
+    func image(for photo: AppPhoto, maxPixelSize: CGFloat) -> UIImage? {
         let fileURL = photosDirectoryURL.appendingPathComponent(photo.filename)
-        guard let data = try? Data(contentsOf: fileURL) else { return nil }
-        return UIImage(data: data)
+        let cacheKey = NSString(string: "\(photo.filename)#\(Int(maxPixelSize.rounded(.up)))")
+        if let cached = displayImageCache.object(forKey: cacheKey) {
+            return cached
+        }
+
+        guard let image = makeDownsampledImage(
+            at: fileURL,
+            maxPixelSize: maxPixelSize
+        ) else {
+            return nil
+        }
+
+        displayImageCache.setObject(image, forKey: cacheKey, cost: estimatedCacheCost(for: image))
+        return image
     }
 
     func fileURL(for photo: AppPhoto) -> URL {
@@ -44,7 +65,8 @@ final class PhotoLibraryStore: ObservableObject {
         try ensurePhotoDirectoryExists()
 
         let id = UUID()
-        let filename = "\(id.uuidString).jpg"
+        let filenameExtension = preferredExtension(for: data) ?? "jpg"
+        let filename = "\(id.uuidString).\(filenameExtension)"
         let destinationURL = photosDirectoryURL.appendingPathComponent(filename)
 
         try data.write(to: destinationURL, options: .atomic)
@@ -91,5 +113,46 @@ final class PhotoLibraryStore: ObservableObject {
                 withIntermediateDirectories: true
             )
         }
+    }
+
+    private func preferredExtension(for data: Data) -> String? {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let type = CGImageSourceGetType(source) else {
+            return nil
+        }
+        return UTType(type as String)?.preferredFilenameExtension
+    }
+
+    private func makeDownsampledImage(at url: URL, maxPixelSize: CGFloat) -> UIImage? {
+        let sourceOptions: [CFString: Any] = [
+            kCGImageSourceShouldCache: false
+        ]
+
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, sourceOptions as CFDictionary) else {
+            return nil
+        }
+
+        let downsampleOptions: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: Int(maxPixelSize),
+            kCGImageSourceShouldCacheImmediately: true
+        ]
+
+        guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, downsampleOptions as CFDictionary) else {
+            return nil
+        }
+
+        return UIImage(cgImage: cgImage)
+    }
+
+    private func estimatedCacheCost(for image: UIImage) -> Int {
+        if let cgImage = image.cgImage {
+            return cgImage.bytesPerRow * cgImage.height
+        }
+
+        let pixelWidth = Int(image.size.width * image.scale)
+        let pixelHeight = Int(image.size.height * image.scale)
+        return pixelWidth * pixelHeight * 4
     }
 }

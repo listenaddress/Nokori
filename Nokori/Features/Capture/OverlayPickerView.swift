@@ -6,10 +6,17 @@
 import SwiftUI
 
 struct OverlayPickerView: View {
+    private static let columnCount = 2
+    private static let thumbnailAspectRatio: CGFloat = 5.0 / 6.0
+
     @ObservedObject var viewModel: AppViewModel
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.displayScale) private var displayScale
 
-    private let columns = [GridItem(.adaptive(minimum: 90), spacing: 10)]
+    private let columns = Array(
+        repeating: GridItem(.flexible(minimum: 0), spacing: 12),
+        count: Self.columnCount
+    )
 
     var body: some View {
         NavigationStack {
@@ -30,7 +37,7 @@ struct OverlayPickerView: View {
                             )
                     }
 
-                    LazyVGrid(columns: columns, spacing: 10) {
+                    LazyVGrid(columns: columns, spacing: 12) {
                         ForEach(viewModel.photos) { photo in
                             Button {
                                 viewModel.setOverlay(photoID: photo.id)
@@ -60,21 +67,24 @@ struct OverlayPickerView: View {
 
     @ViewBuilder
     private func thumbnail(_ photo: AppPhoto) -> some View {
-        if let image = viewModel.image(for: photo) {
+        if let image = viewModel.image(for: photo, maxPixelSize: max(100, 120) * displayScale) {
             Image(uiImage: image)
                 .resizable()
                 .scaledToFill()
-                .frame(width: 100, height: 120)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .aspectRatio(Self.thumbnailAspectRatio, contentMode: .fit)
                 .clipped()
                 .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         } else {
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .fill(Color.gray.opacity(0.2))
-                .frame(width: 100, height: 120)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .aspectRatio(Self.thumbnailAspectRatio, contentMode: .fit)
                 .overlay {
                     Image(systemName: "photo")
                         .foregroundStyle(.secondary)
                 }
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
     }
 }

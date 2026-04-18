@@ -7,11 +7,12 @@ import SwiftUI
 
 struct CaptureView: View {
     private static let previewAspectRatio: CGFloat = MediaLayoutSpec.standardPortraitAspectRatio
-    private static let stageHorizontalPadding: CGFloat = 0
-    private static let controlsAreaHeight: CGFloat = 60
+    private static let stageHorizontalPadding: CGFloat = MediaLayoutSpec.stageHorizontalPadding
+    private static let stageBottomSpacing: CGFloat = 16
+    private static let controlsAreaHeight: CGFloat = 57
     private static let controlsBottomPadding: CGFloat = 4
-    private static let captureButtonOuterSize: CGFloat = 67.2
-    private static let captureButtonInnerSize: CGFloat = 54.4
+    private static let captureButtonOuterSize: CGFloat = 57
+    private static let captureButtonInnerSize: CGFloat = 46
 
     private struct CaptureLayout {
         let stageSize: CGSize
@@ -30,14 +31,11 @@ struct CaptureView: View {
                 Color.black
                     .ignoresSafeArea()
 
-                captureStage(layout: layout)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-
-                VStack {
-                    Spacer(minLength: 0)
+                VStack(spacing: Self.stageBottomSpacing) {
+                    captureStage(layout: layout)
                     controlsLayer(bottomPadding: layout.controlsBottomPadding)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
         }
         .sheet(isPresented: $showOverlayPicker) {
@@ -102,6 +100,7 @@ struct CaptureView: View {
         ZStack {
             captureButton
         }
+        .frame(height: Self.controlsAreaHeight)
         .frame(maxWidth: .infinity)
         .padding(.bottom, bottomPadding)
     }
@@ -141,7 +140,11 @@ struct CaptureView: View {
 
     private func makeLayout(for containerSize: CGSize, safeAreaInsets: EdgeInsets) -> CaptureLayout {
         let maxWidth = max(containerSize.width - (Self.stageHorizontalPadding * 2), 1)
-        let maxHeight = max(containerSize.height - Self.controlsAreaHeight, 1)
+        let reservedHeight = Self.stageBottomSpacing
+            + Self.controlsAreaHeight
+            + safeAreaInsets.bottom
+            + Self.controlsBottomPadding
+        let maxHeight = max(containerSize.height - reservedHeight, 1)
         let heightFromWidth = maxWidth / Self.previewAspectRatio
 
         let stageSize: CGSize

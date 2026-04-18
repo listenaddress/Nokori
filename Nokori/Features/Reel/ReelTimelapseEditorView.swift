@@ -9,13 +9,34 @@ import UIKit
 
 struct ReelTimelapseEditorView: View {
     private static let reelAspectRatio: CGFloat = MediaLayoutSpec.standardPortraitAspectRatio
+    private static let formatPickerHorizontalPadding: CGFloat = 10
+    private static let formatPickerVerticalPadding: CGFloat = 6
+    private static let formatPickerStrokeOpacity: CGFloat = 0.18
+
+    private enum ExportFormat: String, CaseIterable, Identifiable {
+        case mp4 = "MP4"
+        case gif = "GIF"
+
+        var id: String { rawValue }
+        var fileExtension: String {
+            switch self {
+            case .mp4: return "mp4"
+            case .gif: return "gif"
+            }
+        }
+    }
 
     let frames: [ReelSelectedFrame]
     let onBack: () -> Void
 
     @State private var exportedVideoURL: URL?
     @State private var exportError: String?
+    @State private var downloadError: String?
     @State private var isExporting = false
+    @State private var isPreparingDownload = false
+    @State private var selectedDownloadFormat: ExportFormat = .mp4
+    @State private var preparedMP4URL: URL?
+    @State private var preparedGIFURL: URL?
     @State private var player = AVPlayer()
 
     var body: some View {
@@ -66,6 +87,24 @@ struct ReelTimelapseEditorView: View {
         .task {
             await exportAndLoadPreview()
         }
+        .onChange(of: selectedDownloadFormat) { _, newFormat in
+            Task {
+                if newFormat == .gif {
+                    await MainActor.run {
+                        replayVideo()
+                    }
+                }
+                await prepareDownloadAsset(for: newFormat)
+            }
+        }
+        .onReceive(
+            NotificationCenter.default.publisher(for: .AVPlayerItemDidPlayToEndTime)
+        ) { notification in
+            guard selectedDownloadFormat == .gif else { return }
+            guard let endedItem = notification.object as? AVPlayerItem else { return }
+            guard endedItem == player.currentItem else { return }
+            replayVideo()
+        }
     }
 
     private var controlsOverlay: some View {
@@ -75,43 +114,216 @@ struct ReelTimelapseEditorView: View {
                     player.pause()
                     onBack()
                 } label: {
-                    Label("Back", systemImage: "chevron.left")
+                    Image(systemName: "chevron.left")
                         .font(.subheadline.weight(.semibold))
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
+                        .padding(12)
                         .background(.ultraThinMaterial, in: Capsule())
                 }
                 .buttonStyle(.plain)
 
                 Spacer()
 
-                if let exportedVideoURL {
-                    Button {
-                        replayVideo()
-                    } label: {
-                        Label("Replay", systemImage: "gobackward")
-                            .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                            .background(.ultraThinMaterial, in: Capsule())
+                if exportedVideoURL != nil {
+                    Picker("Format", selection: $selectedDownloadFormat) {
+                        ForEach(ExportFormat.allCases) { format in
+                            Text(format.rawValue).tag(format)
+                        }
                     }
-                    .buttonStyle(.plain)
+                    .pickerStyle(.segmented)
+                    .frame(width: 130)
+                    .padding(.horizontal, Self.formatPickerHorizontalPadding)
+                    .padding(.vertical, Self.formatPickerVerticalPadding)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .overlay {
+                        Capsule()
+                            .stroke(.white.opacity(Self.formatPickerStrokeOpacity), lineWidth: 1)
+                    }
+                    .clipShape(Capsule())
+                    .disabled(isExporting || isPreparingDownload)
 
-                    ShareLink(item: exportedVideoURL) {
-                        Label("Download", systemImage: "arrow.down.circle")
-                            .font(.subheadline.weight(.semibold))
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                            .background(.ultraThinMaterial, in: Capsule())
-                    }
+                    Spacer()
+
+                    rightControls
                 }
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
 
+            if let downloadError {
+                Text(downloadError)
+                    .font(.footnote)
+                    .foregroundStyle(.white.opacity(0.8))
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 4)
+            }
+
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    @ViewBuilder
+    private var rightControls: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+                if selectedDownloadFormat == .mp4 {
+                    replayButton
+                }
+                downloadControl(compact: false)
+            }
+
+            HStack(spacing: 8) {
+                if selectedDownloadFormat == .mp4 {
+                    replayButton
+                }
+                downloadControl(compact: true)
+            }
+
+            VStack(alignment: .trailing, spacing: 8) {
+                if selectedDownloadFormat == .mp4 {
+                    replayButton
+                }
+                downloadControl(compact: false)
+            }
+        }
+    }
+
+    private var replayButton: some View {
+        Button {
+            replayVideo()
+        } label: {
+            Image(systemName: "gobackward")
+                .font(.subheadline.weight(.semibold))
+                .padding(12)
+                .background(.ultraThinMaterial, in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder
+    private func downloadControl(compact: Bool) -> some View {
+        if let downloadURL = currentDownloadURL, !isPreparingDownload {
+            ShareLink(item: downloadURL) {
+                if compact {
+                    Image(systemName: "arrow.down.circle")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(12)
+                        .background(.ultraThinMaterial, in: Capsule())
+                } else {
+                    Label("Download", systemImage: "arrow.down.circle")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(.ultraThinMaterial, in: Capsule())
+                }
+            }
+        } else {
+            Button {
+                Task {
+                    await prepareDownloadAsset(for: selectedDownloadFormat, force: true)
+                }
+            } label: {
+                if compact {
+                    Image(systemName: "arrow.down.circle")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(12)
+                        .background(.ultraThinMaterial, in: Capsule())
+                } else {
+                    Label(isPreparingDownload ? "Preparing..." : "Retry", systemImage: "arrow.down.circle")
+                        .font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(.ultraThinMaterial, in: Capsule())
+                }
+            }
+            .buttonStyle(.plain)
+            .disabled(isPreparingDownload || isExporting)
+        }
+    }
+
+    private var currentDownloadURL: URL? {
+        switch selectedDownloadFormat {
+        case .mp4:
+            return preparedMP4URL
+        case .gif:
+            return preparedGIFURL
+        }
+    }
+
+    private func prepareDownloadAsset(for format: ExportFormat, force: Bool = false) async {
+        guard !frames.isEmpty else { return }
+        guard !isExporting else { return }
+        guard !isPreparingDownload else { return }
+
+        switch format {
+        case .mp4:
+            if !force, let preparedMP4URL, FileManager.default.fileExists(atPath: preparedMP4URL.path) {
+                return
+            }
+            if let exportedVideoURL {
+                await MainActor.run {
+                    preparedMP4URL = exportedVideoURL
+                    downloadError = nil
+                }
+                return
+            }
+        case .gif:
+            if !force, let preparedGIFURL, FileManager.default.fileExists(atPath: preparedGIFURL.path) {
+                return
+            }
+        }
+
+        await MainActor.run {
+            isPreparingDownload = true
+            downloadError = nil
+        }
+
+        do {
+            let exporter = TimelapseVideoExporter()
+            let temporaryURL: URL
+            switch format {
+            case .mp4:
+                temporaryURL = try await exporter.exportVideo(
+                    frames: frames,
+                    frameDuration: 1.0,
+                    targetAspectRatio: Self.reelAspectRatio,
+                    targetLongEdge: MediaLayoutSpec.reelExportLongEdge
+                )
+            case .gif:
+                temporaryURL = try await exporter.exportGIF(
+                    frames: frames,
+                    frameDuration: 1.0,
+                    targetAspectRatio: Self.reelAspectRatio,
+                    targetLongEdge: MediaLayoutSpec.reelExportLongEdge
+                )
+            }
+            let persistedURL = persistExportedAsset(from: temporaryURL, fileExtension: format.fileExtension) ?? temporaryURL
+
+            await MainActor.run {
+                switch format {
+                case .mp4:
+                    preparedMP4URL = persistedURL
+                case .gif:
+                    preparedGIFURL = persistedURL
+                }
+            }
+        } catch {
+            await MainActor.run {
+                let formatName = format.rawValue
+                downloadError = "Could not prepare \(formatName) download: \(detailedExportErrorMessage(for: error))"
+                switch format {
+                case .mp4:
+                    preparedMP4URL = nil
+                case .gif:
+                    preparedGIFURL = nil
+                }
+            }
+        }
+
+        await MainActor.run {
+            isPreparingDownload = false
+        }
     }
 
     private func exportAndLoadPreview() async {
@@ -123,7 +335,11 @@ struct ReelTimelapseEditorView: View {
 
         isExporting = true
         exportError = nil
+        downloadError = nil
+        preparedMP4URL = nil
+        preparedGIFURL = nil
 
+        var didBuildPreview = false
         do {
             let exporter = TimelapseVideoExporter()
             let url = try await exporter.exportVideo(
@@ -132,12 +348,14 @@ struct ReelTimelapseEditorView: View {
                 targetAspectRatio: Self.reelAspectRatio,
                 targetLongEdge: MediaLayoutSpec.reelExportLongEdge
             )
-            let persistentURL = persistExportedVideo(from: url) ?? url
+            let persistentURL = persistExportedAsset(from: url, fileExtension: "mp4") ?? url
             await MainActor.run {
                 exportedVideoURL = persistentURL
+                preparedMP4URL = persistentURL
                 player.replaceCurrentItem(with: AVPlayerItem(url: persistentURL))
                 player.play()
             }
+            didBuildPreview = true
         } catch {
             await MainActor.run {
                 exportError = "Could not build preview video: \(detailedExportErrorMessage(for: error))"
@@ -147,13 +365,17 @@ struct ReelTimelapseEditorView: View {
         await MainActor.run {
             isExporting = false
         }
+
+        if didBuildPreview {
+            await prepareDownloadAsset(for: selectedDownloadFormat)
+        }
     }
 
-    private func persistExportedVideo(from temporaryURL: URL) -> URL? {
+    private func persistExportedAsset(from temporaryURL: URL, fileExtension: String) -> URL? {
         let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
         guard let documentsDirectory else { return nil }
 
-        let destinationURL = documentsDirectory.appendingPathComponent("nokori-reel-\(UUID().uuidString).mp4")
+        let destinationURL = documentsDirectory.appendingPathComponent("nokori-reel-\(UUID().uuidString).\(fileExtension)")
         do {
             if FileManager.default.fileExists(atPath: destinationURL.path) {
                 try FileManager.default.removeItem(at: destinationURL)

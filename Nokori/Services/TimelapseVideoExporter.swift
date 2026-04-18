@@ -7,6 +7,7 @@ import AVFoundation
 import CoreVideo
 import Foundation
 import ImageIO
+import UniformTypeIdentifiers
 import UIKit
 
 struct ReelSelectedFrame {
@@ -50,6 +51,9 @@ enum TimelapseVideoExporterError: Error {
     case couldNotCreatePixelBuffer
     case couldNotAppendFrame
     case couldNotFinish
+    case couldNotCreateGIFDestination
+    case couldNotEncodeGIFFrame
+    case couldNotFinalizeGIF
 }
 
 extension TimelapseVideoExporterError: LocalizedError {
@@ -65,6 +69,12 @@ extension TimelapseVideoExporterError: LocalizedError {
             return "Could not append a frame to the video."
         case .couldNotFinish:
             return "Could not finalize video file."
+        case .couldNotCreateGIFDestination:
+            return "Could not initialize GIF destination."
+        case .couldNotEncodeGIFFrame:
+            return "Could not encode a frame into GIF."
+        case .couldNotFinalizeGIF:
+            return "Could not finalize GIF file."
         }
     }
 }
@@ -84,6 +94,26 @@ struct TimelapseVideoExporter {
 
         return try await Task.detached(priority: .userInitiated) {
             try await exportVideoAsync(
+                frames: frames,
+                frameDuration: frameDuration,
+                targetAspectRatio: targetAspectRatio,
+                targetLongEdge: targetLongEdge
+            )
+        }.value
+    }
+
+    func exportGIF(
+        frames: [ReelSelectedFrame],
+        frameDuration: TimeInterval = 1.0,
+        targetAspectRatio: CGFloat? = nil,
+        targetLongEdge: CGFloat? = nil
+    ) async throws -> URL {
+        guard !frames.isEmpty else {
+            throw TimelapseVideoExporterError.noFrames
+        }
+
+        return try await Task.detached(priority: .userInitiated) {
+            try exportGIFAsync(
                 frames: frames,
                 frameDuration: frameDuration,
                 targetAspectRatio: targetAspectRatio,
@@ -117,6 +147,40 @@ struct TimelapseVideoExporter {
                     targetLongEdge: targetLongEdge
                 )
                 return try await exportVideo(
+                    frames: frames,
+                    frameDuration: frameDuration,
+                    renderSize: renderSize
+                )
+            } catch {
+                lastError = error
+            }
+        }
+
+        throw lastError
+    }
+
+    private func exportGIFAsync(
+        frames: [ReelSelectedFrame],
+        frameDuration: TimeInterval,
+        targetAspectRatio: CGFloat?,
+        targetLongEdge: CGFloat?
+    ) throws -> URL {
+        guard let firstFrame = frames.first else {
+            throw TimelapseVideoExporterError.noFrames
+        }
+        let firstImageSize = normalizedImageSize(at: firstFrame.photoURL) ?? CGSize(width: 1080, height: 1920)
+        let strategyDimensions: [CGFloat?] = [2160, 1440, 1080]
+        var lastError: Error = TimelapseVideoExporterError.couldNotCreateGIFDestination
+
+        for maxDimension in strategyDimensions {
+            do {
+                let renderSize = normalizedRenderSize(
+                    for: firstImageSize,
+                    maxDimension: maxDimension,
+                    targetAspectRatio: targetAspectRatio,
+                    targetLongEdge: targetLongEdge
+                )
+                return try exportGIF(
                     frames: frames,
                     frameDuration: frameDuration,
                     renderSize: renderSize
@@ -236,6 +300,59 @@ struct TimelapseVideoExporter {
         return outputURL
     }
 
+    private func exportGIF(
+        frames: [ReelSelectedFrame],
+        frameDuration: TimeInterval,
+        renderSize: CGSize
+    ) throws -> URL {
+        let outputURL = makeOutputURL(fileExtension: "gif")
+        guard let destination = CGImageDestinationCreateWithURL(
+            outputURL as CFURL,
+            UTType.gif.identifier as CFString,
+            frames.count,
+            nil
+        ) else {
+            throw TimelapseVideoExporterError.couldNotCreateGIFDestination
+        }
+
+        let gifProperties: [CFString: Any] = [
+            kCGImagePropertyGIFDictionary: [
+                kCGImagePropertyGIFLoopCount: 0
+            ]
+        ]
+        CGImageDestinationSetProperties(destination, gifProperties as CFDictionary)
+
+        let frameDelay = max(0.02, frameDuration)
+        let frameProperties: [CFString: Any] = [
+            kCGImagePropertyGIFDictionary: [
+                kCGImagePropertyGIFDelayTime: frameDelay,
+                kCGImagePropertyGIFUnclampedDelayTime: frameDelay
+            ]
+        ]
+
+        let thumbnailMaxPixelSize = Int(max(renderSize.width, renderSize.height))
+        for frame in frames {
+            guard let normalizedImage = loadCGImage(
+                at: frame.photoURL,
+                maxPixelSize: thumbnailMaxPixelSize
+            ) else {
+                throw TimelapseVideoExporterError.couldNotEncodeGIFFrame
+            }
+
+            guard let renderedImage = renderCGImage(normalizedImage, renderSize: renderSize) else {
+                throw TimelapseVideoExporterError.couldNotEncodeGIFFrame
+            }
+
+            CGImageDestinationAddImage(destination, renderedImage, frameProperties as CFDictionary)
+        }
+
+        guard CGImageDestinationFinalize(destination) else {
+            throw TimelapseVideoExporterError.couldNotFinalizeGIF
+        }
+
+        return outputURL
+    }
+
     private func finishWriting(_ writer: AVAssetWriter) async throws {
         try await withCheckedThrowingContinuation { continuation in
             writer.finishWriting {
@@ -315,9 +432,9 @@ struct TimelapseVideoExporter {
         return max(10_000_000, bitrate)
     }
 
-    private func makeOutputURL() -> URL {
+    private func makeOutputURL(fileExtension: String = "mp4") -> URL {
         let directory = FileManager.default.temporaryDirectory
-        let url = directory.appendingPathComponent("nokori-timelapse-\(UUID().uuidString).mp4")
+        let url = directory.appendingPathComponent("nokori-timelapse-\(UUID().uuidString).\(fileExtension)")
         return url
     }
 
@@ -382,5 +499,33 @@ struct TimelapseVideoExporter {
             y: bounds.midY - (scaledSize.height / 2)
         )
         return CGRect(origin: origin, size: scaledSize)
+    }
+
+    private func renderCGImage(_ image: CGImage, renderSize: CGSize) -> CGImage? {
+        let width = max(2, Int(renderSize.width.rounded()))
+        let height = max(2, Int(renderSize.height.rounded()))
+        let renderBounds = CGRect(x: 0, y: 0, width: width, height: height)
+
+        guard let context = CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else {
+            return nil
+        }
+
+        context.interpolationQuality = .high
+        context.setFillColor(UIColor.black.cgColor)
+        context.fill(renderBounds)
+
+        let sourceSize = CGSize(width: max(1, image.width), height: max(1, image.height))
+        let drawRect = aspectFillRect(for: sourceSize, in: renderBounds)
+        context.draw(image, in: drawRect)
+
+        return context.makeImage()
     }
 }
