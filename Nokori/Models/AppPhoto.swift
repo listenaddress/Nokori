@@ -5,8 +5,8 @@
 
 import Foundation
 
-struct AppPhoto: Identifiable, Codable, Equatable {
-    enum SourceType: String, Codable {
+struct AppPhoto: Identifiable, Codable, Equatable, Sendable {
+    enum SourceType: String, Codable, Sendable {
         case captured
         case imported
     }

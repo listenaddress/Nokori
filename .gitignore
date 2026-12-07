@@ -1,6 +1,7 @@
 # Xcode / Swift
 DerivedData/
 .derivedData/
+.derivedData-device*/
 build/
 *.xcuserstate
 xcuserdata/

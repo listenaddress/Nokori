@@ -399,6 +399,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Nokori uses the camera so you can line up and capture photos.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Nokori saves captured photos to your photo library.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Nokori uses your photo library so you can import frames and create reels.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -433,6 +434,7 @@
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Nokori uses the camera so you can line up and capture photos.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Nokori saves captured photos to your photo library.";
 				INFOPLIST_KEY_NSPhotoLibraryUsageDescription = "Nokori uses your photo library so you can import frames and create reels.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
