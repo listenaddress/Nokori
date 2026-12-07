@@ -321,11 +321,8 @@ final class PhotoLibraryStore: ObservableObject {
         startBootstrap(mode: .asynchronous, beforePublish: nil)
     }
 
-    func saveImageDataToSystemPhotoLibrary(_ data: Data) async throws {
-        _ = try await Task.detached(priority: .utility) {
-            try Self.validatedImageInfo(for: data)
-        }.value
-
+    /// The same bytes have already been validated and committed to the local roll.
+    func copySavedCaptureToPhotos(_ data: Data) async throws {
         let authorizationStatus = await requestAddOnlyAuthorizationIfNeeded()
         guard authorizationStatus == .authorized || authorizationStatus == .limited else {
             throw PhotoLibraryError.photoLibraryAccessDenied
@@ -837,16 +834,19 @@ final class PhotoLibraryStore: ObservableObject {
         let validationOptions: [CFString: Any] = [
             kCGImageSourceCreateThumbnailFromImageAlways: true,
             kCGImageSourceCreateThumbnailWithTransform: true,
-            kCGImageSourceThumbnailMaxPixelSize: 1,
+            // The hardware JPEG decoder can reject a one-pixel thumbnail
+            // for a valid full-size camera image.
+            kCGImageSourceThumbnailMaxPixelSize: 512,
             kCGImageSourceShouldCacheImmediately: false
         ]
 
-        guard CGImageSourceCreateThumbnailAtIndex(
-            source,
-            0,
-            validationOptions as CFDictionary
-        ) != nil else {
-            throw PhotoLibraryError.invalidImageData
+        if CGImageSourceCreateThumbnailAtIndex(source, 0, validationOptions as CFDictionary) == nil {
+            // A thumbnail failure alone must not discard a readable original.
+            let options = [kCGImageSourceShouldCache: false] as CFDictionary
+            guard CGImageSourceGetStatusAtIndex(source, 0) == .statusComplete,
+                  CGImageSourceCreateImageAtIndex(source, 0, options) != nil else {
+                throw PhotoLibraryError.invalidImageData
+            }
         }
 
         let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil)

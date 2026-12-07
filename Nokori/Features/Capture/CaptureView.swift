@@ -22,7 +22,6 @@ struct CaptureView: View {
         self.camera = viewModel.cameraController
     }
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var scenePhase
 
@@ -30,7 +29,6 @@ struct CaptureView: View {
     @State private var zoomGestureStartFactor: CGFloat?
     @State private var focusPoint: CGPoint?
     @State private var focusDismissTask: Task<Void, Never>?
-    @State private var showsCaptureFlash = false
     @State private var captureFeedbackTrigger = 0
 
     private var isUITesting: Bool {
@@ -82,7 +80,7 @@ struct CaptureView: View {
             guard let message = camera.consumeNoticeMessage() else { return }
             viewModel.toastMessage = message
         }
-        .sensoryFeedback(.impact(weight: .medium), trigger: captureFeedbackTrigger)
+        .sensoryFeedback(.impact(weight: .light, intensity: 0.45), trigger: captureFeedbackTrigger)
     }
 
     private var portraitLayout: some View {
@@ -200,10 +198,6 @@ struct CaptureView: View {
                     .position(focusPoint)
                     .allowsHitTesting(false)
             }
-
-            Color.white
-                .opacity(showsCaptureFlash ? 0.72 : 0)
-                .allowsHitTesting(false)
         }
         .clipShape(
             RoundedRectangle(cornerRadius: MediaLayoutSpec.stageCornerRadius, style: .continuous)
@@ -519,7 +513,6 @@ struct CaptureView: View {
             return
         }
         viewModel.isSavingCapture = true
-        playCaptureFlash()
 
         camera.capturePhoto { result in
             switch result {
@@ -534,27 +527,6 @@ struct CaptureView: View {
             case .failure(let error):
                 viewModel.toastMessage = error.localizedDescription
                 viewModel.isSavingCapture = false
-            }
-        }
-    }
-
-    private func playCaptureFlash() {
-        guard !reduceMotion else {
-            showsCaptureFlash = true
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(70))
-                showsCaptureFlash = false
-            }
-            return
-        }
-
-        withAnimation(.linear(duration: 0.06)) {
-            showsCaptureFlash = true
-        }
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(70))
-            withAnimation(.easeOut(duration: 0.14)) {
-                showsCaptureFlash = false
             }
         }
     }

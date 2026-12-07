@@ -13,6 +13,28 @@ import UniformTypeIdentifiers
 @MainActor
 struct PhotoLibraryStoreTests {
     @Test
+    func fullResolutionCameraJPEGSurvivesValidationAndReload() async throws {
+        let environment = try TestEnvironment()
+        defer { environment.cleanUp() }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let size = CGSize(width: 4032, height: 3024)
+        let renderer = UIGraphicsImageRenderer(size: size, format: format)
+        let jpeg = renderer.jpegData(withCompressionQuality: 0.9) { context in
+            UIColor.systemMint.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+        }
+
+        let store = environment.makeStore()
+        let frame = try await store.saveImageDataAsync(jpeg, sourceType: .captured)
+        let reopened = environment.makeStore()
+        #expect(reopened.latestCapturedPhoto == frame)
+        #expect(try Data(contentsOf: reopened.fileURL(for: frame)) == jpeg)
+        #expect(reopened.image(for: frame, maxPixelSize: 512) != nil)
+    }
+
+    @Test
     func savePersistsAnImageThatCanBeLoadedAgain() async throws {
         let environment = try TestEnvironment()
         defer { environment.cleanUp() }

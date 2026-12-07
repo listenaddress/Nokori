@@ -244,6 +244,9 @@ nonisolated final class CameraSessionEngine: @unchecked Sendable {
 
             let settings = AVCapturePhotoSettings()
             settings.flashMode = .off
+            if self.photoOutput.isShutterSoundSuppressionSupported {
+                settings.isShutterSoundSuppressionEnabled = true
+            }
             settings.photoQualityPrioritization = .quality
 
             let delegate = PhotoCaptureDelegate(uniqueID: settings.uniqueID) { [weak self] result, uniqueID in

@@ -115,14 +115,14 @@ final class AppViewModel: ObservableObject {
             _ = try await store.saveImageDataAsync(data, sourceType: .captured)
             Task { [weak self, store] in
                 do {
-                    try await store.saveImageDataToSystemPhotoLibrary(data)
+                    try await store.copySavedCaptureToPhotos(data)
                 } catch {
                     self?.toastMessage = "Frame saved in Nokori, but not to Photos."
                 }
             }
             return true
         } catch {
-            toastMessage = "Could not save captured photo."
+            toastMessage = "Photo wasn’t saved. \(error.localizedDescription)"
             return false
         }
     }
